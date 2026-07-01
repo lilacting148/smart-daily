@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+
+<html lang="zh-Hant">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>我的清單</title>
+
+<style>
+
+*{
+ box-sizing:border-box;
+}
+
+body{
+ margin:0;
+ background:#f2f2f7;
+ font-family:-apple-system,BlinkMacSystemFont,"PingFang TC",sans-serif;
+ color:#111;
+ padding-bottom:90px;
+}
+
+
+/* 上方 */
+
+.header{
+
+padding:55px 20px 20px;
+background:#f2f2f7;
+
+}
+
+.header h1{
+
+font-size:34px;
+margin:0;
+
+}
+
+
+/* 清單 */
+
+.list{
+
+padding:15px;
+
+}
+
+
+.card{
+
+background:white;
+border-radius:18px;
+padding:16px;
+
+display:flex;
+align-items:center;
+gap:12px;
+
+margin-bottom:12px;
+
+box-shadow:0 2px 8px #0001;
+
+transition:.2s;
+
+}
+
+
+.check{
+
+width:26px;
+height:26px;
+border-radius:50%;
+
+border:2px solid #aaa;
+
+}
+
+
+.done .check{
+
+background:#000;
+
+}
+
+
+.done .text{
+
+text-decoration:line-through;
+color:#999;
+
+}
+
+
+.text{
+
+flex:1;
+font-size:18px;
+
+}
+
+
+.delete{
+
+color:#ff3b30;
+font-size:22px;
+
+}
+
+
+/* 新增 */
+
+.add{
+
+position:fixed;
+
+right:22px;
+bottom:100px;
+
+width:60px;
+height:60px;
+
+border-radius:50%;
+
+border:none;
+
+background:#000;
+color:white;
+
+font-size:32px;
+
+}
+
+
+/* 底部 */
+
+.nav{
+
+position:fixed;
+
+bottom:0;
+left:0;
+right:0;
+
+height:85px;
+
+background:#ffffffdd;
+
+backdrop-filter:blur(15px);
+
+display:flex;
+
+justify-content:space-around;
+
+padding-top:10px;
+
+}
+
+
+.nav div{
+
+text-align:center;
+font-size:13px;
+color:#777;
+
+}
+
+
+.nav .active{
+
+color:#000;
+font-weight:bold;
+
+}
+
+
+.icon{
+
+font-size:24px;
+
+}
+
+
+
+/* 輸入視窗 */
+
+.modal{
+
+display:none;
+
+position:fixed;
+inset:0;
+
+background:#0004;
+
+align-items:flex-end;
+
+}
+
+
+.sheet{
+
+background:white;
+
+width:100%;
+
+border-radius:25px 25px 0 0;
+
+padding:25px;
+
+}
+
+
+input{
+
+width:100%;
+
+font-size:20px;
+
+padding:15px;
+
+border-radius:12px;
+
+border:1px solid #ddd;
+
+}
+
+
+.save{
+
+margin-top:15px;
+
+width:100%;
+
+padding:15px;
+
+border:none;
+
+border-radius:15px;
+
+background:#000;
+
+color:white;
+
+font-size:18px;
+
+}
+
+
+</style>
+
+</head>
+
+<body>
+
+<div class="header">
+
+<h1 id="title">工作</h1>
+
+</div>
+
+<div id="list" class="list"></div>
+
+<button class="add" onclick="openAdd()">＋</button>
+
+<div class="nav" id="nav"></div>
+
+<div class="modal" id="modal">
+
+<div class="sheet">
+
+<input id="input"
+placeholder="新增事項">
+
+<button class="save"
+onclick="add()">
+加入 </button>
+
+</div>
+
+</div>
+
+<script>
+
+
+const cats=[
+["工作","💼"],
+["待做","✓"],
+["待買","🛒"],
+["繳費","💳"],
+["學習","📚"]
+];
+
+
+let data=
+JSON.parse(localStorage.getItem("notes"))
+||
+{};
+
+
+cats.forEach(x=>{
+
+if(!data[x[0]])
+data[x[0]]=[];
+
+});
+
+
+let current="工作";
+
+
+
+function save(){
+
+localStorage.setItem(
+"notes",
+JSON.stringify(data)
+);
+
+}
+
+
+
+function drawNav(){
+
+nav.innerHTML=cats.map(c=>`
+
+<div class="${c[0]==current?'active':''}"
+onclick="change('${c[0]}')">
+
+<div class="icon">${c[1]}</div>
+${c[0]}
+
+</div>
+
+`).join("");
+
+}
+
+
+
+function change(c){
+
+current=c;
+
+title.innerText=c;
+
+drawNav();
+
+render();
+
+}
+
+
+
+function render(){
+
+
+let arr=data[current];
+
+
+arr.sort((a,b)=>a.done-b.done);
+
+
+list.innerHTML=arr.map((x,i)=>`
+
+<div class="card ${x.done?'done':''}"
+ontouchstart="start(event)"
+ontouchend="end(event,${i})">
+
+
+<div class="check"
+onclick="toggle(${i})"></div>
+
+
+<div class="text">
+
+${x.text}
+
+</div>
+
+
+<div class="delete"
+onclick="removeItem(${i})">
+×
+</div>
+
+
+</div>
+
+`).join("");
+
+}
+
+
+
+function openAdd(){
+
+modal.style.display="flex";
+
+input.focus();
+
+}
+
+
+
+function add(){
+
+let v=input.value.trim();
+
+
+if(!v)return;
+
+
+data[current].push({
+
+text:v,
+done:false
+
+});
+
+
+input.value="";
+
+modal.style.display="none";
+
+save();
+render();
+
+}
+
+
+
+function toggle(i){
+
+data[current][i].done=
+!data[current][i].done;
+
+save();
+render();
+
+}
+
+
+
+function removeItem(i){
+
+data[current].splice(i,1);
+
+save();
+render();
+
+}
+
+
+
+// 簡易左滑刪除
+
+let sx=0;
+
+
+function start(e){
+
+sx=e.touches[0].clientX;
+
+}
+
+
+function end(e,i){
+
+let ex=e.changedTouches[0].clientX;
+
+
+if(sx-ex>80){
+
+removeItem(i);
+
+}
+
+}
+
+
+
+drawNav();
+render();
+
+
+</script>
+
+</body>
+</html>
